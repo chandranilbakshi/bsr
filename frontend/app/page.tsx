@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useMediaRecorder } from '@/lib/hooks/useMediaRecorder';
 import { useFFmpeg } from '@/lib/hooks/useFFmpeg';
 import { uploadVideo } from '@/lib/utils/api';
-import { CloudUpload, RotateCw, Scissors } from 'lucide-react';
+import { CloudUpload, RotateCw, Scissors, Check, Copy } from 'lucide-react';
 
 export default function RecordPage() {
   const {
@@ -189,81 +189,77 @@ export default function RecordPage() {
         </div>
       )}
 
+      <div className="container flex flex-col justify-center mx-auto">
       {/* Video Preview & Trim Controls */}
       {recordedBlob && !shareUrl && (
-        <div className="container mx-auto">
-          <h1 className="text-4xl font-bold text-zinc-50 mb-8">
+          <><h1 className="text-4xl font-bold text-zinc-50 mb-8">
             Recorded Video
-          </h1>
-          <div className="lg:flex lg:space-x-6 lg:space-y-0 lg:items-start space-x-0 space-y-6">
-            {/* Video Preview */}
-            <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6 pb-2">
-              <h2 className="text-xl font-semibold text-zinc-50 mb-4">
-                Preview
-              </h2>
-              <video
-                ref={videoRef}
-                src={recordedUrl || undefined}
-                controls
-                className="w-full rounded-xl bg-black"
-              />
-              <p className="mt-3 text-zinc-400">
-                Duration: {videoDuration.toFixed(2)} seconds
-              </p>
-            </div>
-
-            {/* Trim Controls */}
-            <div className='flex-col min-w-sm space-y-6'>
-              <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6">
+          </h1><div className="lg:flex lg:space-x-6 lg:space-y-0 lg:items-start space-x-0 space-y-6">
+              {/* Video Preview */}
+              <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6 pb-2">
                 <h2 className="text-xl font-semibold text-zinc-50 mb-4">
-                  Trim Video
+                  Preview
                 </h2>
-                <div className="grid grid-cols-2 mb-5 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-2">
-                      Start (seconds)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max={videoDuration}
-                      value={trimStart}
-                      onChange={(e) => setTrimStart(e.target.value)}
-                      className="w-full px-4 py-2 border border-zinc-700 rounded-lg bg-zinc-800 text-zinc-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-2">
-                      End (seconds)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max={videoDuration}
-                      value={trimEnd}
-                      onChange={(e) => setTrimEnd(e.target.value)}
-                      className="w-full px-4 py-2 border border-zinc-700 rounded-lg bg-zinc-800 text-zinc-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                  </div>
-                </div>
-                <button
-                  onClick={handleTrim}
-                  disabled={!isTrimValid() || isFFmpegProcessing}
-                  className="w-full px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-medium rounded-full transition-colors flex items-center justify-center gap-2"
-                >
-                  {isFFmpegProcessing ? (
-                    `Processing... ${ffmpegProgress}%`
-                  ) : !isFFmpegLoaded && isTrimValid() ? (
-                    'Load Processor & Trim'
-                  ) : (
-                    <>
-                    <Scissors size={22} /> Trim
-                    </>
-                  )}
-                </button>
+                <video
+                  ref={videoRef}
+                  src={recordedUrl || undefined}
+                  controls
+                  className="w-full rounded-xl bg-black" />
+                <p className="mt-3 text-zinc-400">
+                  Duration: {videoDuration.toFixed(2)} seconds
+                </p>
               </div>
+
+              {/* Trim Controls */}
+              <div className='flex-col min-w-sm space-y-6'>
+                <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6">
+                  <h2 className="text-xl font-semibold text-zinc-50 mb-4">
+                    Trim Video
+                  </h2>
+                  <div className="grid grid-cols-2 mb-5 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-2">
+                        Start (seconds)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max={videoDuration}
+                        value={trimStart}
+                        onChange={(e) => setTrimStart(e.target.value)}
+                        className="w-full px-4 py-2 border border-zinc-700 rounded-lg bg-zinc-800 text-zinc-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-2">
+                        End (seconds)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max={videoDuration}
+                        value={trimEnd}
+                        onChange={(e) => setTrimEnd(e.target.value)}
+                        className="w-full px-4 py-2 border border-zinc-700 rounded-lg bg-zinc-800 text-zinc-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleTrim}
+                    disabled={!isTrimValid() || isFFmpegProcessing}
+                    className="w-full px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-medium rounded-full transition-colors flex items-center justify-center gap-2"
+                  >
+                    {isFFmpegProcessing ? (
+                      `Processing... ${ffmpegProgress}%`
+                    ) : !isFFmpegLoaded && isTrimValid() ? (
+                      'Load Processor & Trim'
+                    ) : (
+                      <>
+                        <Scissors size={22} /> Trim
+                      </>
+                    )}
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={handleStartNew}
@@ -286,83 +282,70 @@ export default function RecordPage() {
                       </>
                     )}
                   </button>
-        
-              </div>
-              {(uploadError || ffmpegError) && (
-                <div className="mb-4 p-3 bg-red-900/20 border border-red-800 rounded-lg">
-                  <p className="text-sm text-red-200">{uploadError || ffmpegError}</p>
+
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
+                {(uploadError || ffmpegError) && (
+                  <div className="mb-4 p-3 bg-red-900/20 border border-red-800 rounded-lg">
+                    <p className="text-sm text-red-200">{uploadError || ffmpegError}</p>
+                  </div>
+                )}
+              </div>
+            </div></>
+        // </div>
       )}
 
       {/* Success State */}
       {shareUrl && (
-        <div className="bg-zinc-900 rounded-lg shadow-sm border border-zinc-800 p-8">
-          <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-green-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg
-                className="w-8 h-8 text-green-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
+        <div className="h-[80vh] flex flex-col items-center justify-center">
+            <div className="w-20 h-20 bg-green-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Check className="text-green-500" size={36} />
             </div>
-            <h2 className="text-2xl font-bold text-zinc-50 mb-2">
+            <h2 className="text-4xl font-bold text-zinc-50 mb-2">
               Upload Successful!
             </h2>
-            <p className="text-zinc-400">
+            <p className="text-zinc-400 text-center mb-4">
               Your video is ready to share
             </p>
-          </div>
 
-          <div className="bg-zinc-800 rounded-lg p-4 mb-6">
+          <div className="bg-zinc-800 min-w-sm rounded-xl p-4 mb-6">
             <label className="block text-sm font-medium text-zinc-300 mb-2">
               Share URL
             </label>
-            <div className="flex gap-2">
+            <div className="relative">
               <input
                 type="text"
                 value={shareUrl}
                 readOnly
-                className="flex-1 px-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-50 font-mono text-sm"
+                className="w-full p-3 pr-10 bg-zinc-900 border border-zinc-700 rounded-xl text-zinc-50 font-mono text-sm"
               />
               <button
                 onClick={() => navigator.clipboard.writeText(shareUrl)}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-white cursor-pointer"
               >
-                Copy
+                <Copy size={16} />
               </button>
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="grid grid-cols-2 min-w-sm gap-3">
             <a
               href={shareUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-center"
+              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-full transition-colors text-center"
             >
               View Video
             </a>
             <button
               onClick={handleStartNew}
-              className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-50 font-medium rounded-lg transition-colors"
+              className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-50 font-medium rounded-full transition-colors"
             >
               Record Another
             </button>
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

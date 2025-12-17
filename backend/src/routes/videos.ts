@@ -33,7 +33,7 @@ router.post('/', upload.single('video'), async (req: Request, res: Response) => 
     // Upload to Supabase Storage
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from(config.supabase.storageBucket)
-      .upload(`videos/${fileName}`, videoFile.buffer, {
+      .upload(fileName, videoFile.buffer, {
         contentType: videoFile.mimetype,
         cacheControl: '3600',
         upsert: false,
@@ -47,7 +47,7 @@ router.post('/', upload.single('video'), async (req: Request, res: Response) => 
     // Get public URL
     const { data: urlData } = supabase.storage
       .from(config.supabase.storageBucket)
-      .getPublicUrl(`videos/${fileName}`);
+      .getPublicUrl(fileName);
 
     const videoUrl = urlData.publicUrl;
 
@@ -66,12 +66,12 @@ router.post('/', upload.single('video'), async (req: Request, res: Response) => 
       // Try to clean up uploaded file
       await supabase.storage
         .from(config.supabase.storageBucket)
-        .remove([`videos/${fileName}`]);
+        .remove([fileName]);
       return res.status(500).json({ error: 'Failed to save video metadata' });
     }
 
     // Return response
-    const shareUrl = `${req.protocol}://${req.get('host')}/share/${videoId}`;
+    const shareUrl = `${config.frontendUrl}/share/${videoId}`;
     
     res.status(201).json({
       videoId,
