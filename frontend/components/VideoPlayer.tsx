@@ -219,7 +219,7 @@ const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 onMouseDown={handleMouseDown('start')}
               >
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-6 bg-amber-400 rounded border-2 border-white shadow-lg" />
-                <div className="absolute top-9 left-1/2 -translate-x-1/2 bg-white/10 text-amber-400 text-xs px-1 rounded whitespace-nowrap font-mono">
+                <div className="absolute top-9 left-1/2 -translate-x-1/2 bg-black/40 text-amber-400 text-xs px-1 rounded whitespace-nowrap font-mono">
                   {formatTime(trimStart)}
                 </div>
               </div>
@@ -231,7 +231,7 @@ const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
                 onMouseDown={handleMouseDown('end')}
               >
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-6 bg-amber-400 rounded border-2 border-white shadow-lg" />
-                <div className="absolute top-9 left-1/2 -translate-x-1/2 bg-white/10 text-amber-400 text-xs px-1 rounded whitespace-nowrap font-mono">
+                <div className="absolute top-9 left-1/2 -translate-x-1/2 bg-black/40 text-amber-400 text-xs px-1 rounded whitespace-nowrap font-mono">
                   {formatTime(trimEnd)}
                 </div>
               </div>
