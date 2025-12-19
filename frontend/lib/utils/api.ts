@@ -48,11 +48,15 @@ export async function updateProgress(
   videoId: string,
   completionPercent: number
 ): Promise<void> {
-  await fetch(`${API_BASE_URL}/videos/${videoId}/progress`, {
+  const response = await fetch(`${API_BASE_URL}/videos/${videoId}/progress`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ completionPercent }),
   });
+
+  if (!response.ok) {
+    throw new Error(`Failed to update progress: ${response.statusText}`);
+  }
 }

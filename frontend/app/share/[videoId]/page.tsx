@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, use } from 'react';
-import { getVideoMetadata, recordView, updateProgress } from '@/lib/utils/api';
+import { getVideoMetadata, recordView } from '@/lib/utils/api';
 import { Eye, ChartNoAxesColumn } from 'lucide-react';
 
 export default function SharePage({
@@ -19,7 +19,7 @@ export default function SharePage({
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastProgressRef = useRef<number>(0);
-  const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastSavedProgressRef = useRef<number>(0);
 
   // Fetch video metadata on mount
   useEffect(() => {
@@ -47,62 +47,77 @@ export default function SharePage({
     loadVideo();
   }, [videoId]);
 
-  // Track video progress
+  // Handle visibility change (tab switch, minimize) and page unload
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !videoUrl) return;
+    const sendCurrentProgress = () => {
+      const completionPercent = lastProgressRef.current;
+      if (completionPercent > 0) {
+        const roundedPercent = Math.round(completionPercent);
+        
+        // Don't send if already saved
+        if (roundedPercent === lastSavedProgressRef.current) {
+          return;
+        }
 
-    const throttleDelay = 2000; // Send updates every 2 seconds max
-
-    const handleTimeUpdate = () => {
-      if (!video.duration || video.duration === 0) return;
-
-      const completionPercent = (video.currentTime / video.duration) * 100;
-
-      // Only update if progress increased by at least 5% or timer expired
-      if (completionPercent > lastProgressRef.current + 5) {
-        sendProgressUpdate(completionPercent);
-      } else if (!progressTimerRef.current) {
-        // Set a timer to send update after throttle delay
-        progressTimerRef.current = setTimeout(() => {
-          if (video.currentTime > 0) {
-            const currentPercent = (video.currentTime / video.duration) * 100;
-            sendProgressUpdate(currentPercent);
-          }
-          progressTimerRef.current = null;
-        }, throttleDelay);
-      }
-    };
-
-    const handleEnded = () => {
-      sendProgressUpdate(100);
-    };
-
-    const sendProgressUpdate = (percent: number) => {
-      if (percent > lastProgressRef.current) {
-        lastProgressRef.current = percent;
-        updateProgress(videoId, Math.round(percent)).catch((err) => {
-          console.error('Failed to update progress:', err);
-        });
+        lastSavedProgressRef.current = roundedPercent;
+        
+        const data = JSON.stringify({ completionPercent: roundedPercent });
+        navigator.sendBeacon(
+          `http://localhost:4000/api/videos/${videoId}/progress`,
+          new Blob([data], { type: 'application/json' })
+        );
 
         // Update max completion display if higher
-        if (percent > maxCompletion) {
-          setMaxCompletion(Math.round(percent));
+        if (roundedPercent > maxCompletion) {
+          setMaxCompletion(roundedPercent);
         }
       }
     };
 
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('ended', handleEnded);
-
-    return () => {
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('ended', handleEnded);
-      if (progressTimerRef.current) {
-        clearTimeout(progressTimerRef.current);
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        sendCurrentProgress();
       }
     };
-  }, [videoUrl, videoId, maxCompletion]);
+
+    const handleBeforeUnload = () => {
+      sendCurrentProgress();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handleBeforeUnload);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handleBeforeUnload);
+    };
+  }, [videoId, maxCompletion]);
+
+  // Save progress to localStorage
+  const saveToLocalStorage = (percent: number) => {
+    try {
+      localStorage.setItem(`video_progress_${videoId}`, percent.toString());
+    } catch (err) {
+      console.error('Failed to save to localStorage:', err);
+    }
+  };
+
+  // Track video progress
+  const handleTimeUpdate = () => {
+    const video = videoRef.current;
+    if (!video || !video.duration || video.duration === 0) return;
+
+    const completionPercent = (video.currentTime / video.duration) * 100;
+    lastProgressRef.current = completionPercent;
+    saveToLocalStorage(completionPercent);
+  };
+
+  const handleVideoEnded = () => {
+    lastProgressRef.current = 100;
+    saveToLocalStorage(100);
+  };
 
   if (loading) {
     return (
@@ -145,44 +160,49 @@ export default function SharePage({
 
   return (
     <div className="min-h-screen bg-zinc-950 py-12 px-4">
-      <div className="container mx-auto lg:flex lg:items-start">
-        {/* Video Player */}
-        <div className="bg-zinc-900 rounded-lg shadow-sm border border-zinc-800 overflow-hidden mb-6 lg:mb-0 lg:flex-1">
-          <video
-            ref={videoRef}
-            src={videoUrl || undefined}
-            controls
-            className="w-full bg-black"
-            style={{ maxHeight: '70vh' }}
-          />
-        </div>
-
-        {/* Analytics */}
-        <div className="grid grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 w-fit lg:w-51">
-          <div className="p-4">
-            <div className="flex gap-4">
-              <div className="w-13 h-13 lg:w-14 lg:h-14 bg-blue-900/20 rounded-xl flex items-center justify-center">
-                <Eye className="text-blue-400" />
-              </div>
-              <div>
-                <p className="text-sm text-zinc-400">Total Views</p>
-                <p className="text-3xl lg:text-4xl font-bold text-zinc-50">
-                  {views}
-                </p>
-              </div>
-            </div>
+      <div className='flex-col container mx-auto'>
+        <h1 className="text-4xl font-bold text-zinc-50 mb-8">Video #{videoId}</h1>
+        <div className="lg:flex lg:items-start">
+          {/* Video Player */}
+          <div className="bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden mb-6 lg:mb-0 lg:flex-1">
+            <video
+              ref={videoRef}
+              src={videoUrl || undefined}
+              controls
+              className="w-full bg-black"
+              style={{ maxHeight: '70vh' }}
+              onTimeUpdate={handleTimeUpdate}
+              onEnded={handleVideoEnded}
+            />
           </div>
 
-          <div className="p-4">
-            <div className="flex gap-4">
-              <div className="w-13 h-13 lg:w-14 lg:h-14 bg-green-900/20 rounded-xl flex items-center justify-center">
-                <ChartNoAxesColumn className="text-green-400" />
+          {/* Analytics */}
+          <div className="grid grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 w-fit lg:w-51">
+            <div className="p-4">
+              <div className="flex gap-4">
+                <div className="w-13 h-13 lg:w-14 lg:h-14 bg-blue-900/20 rounded-xl flex items-center justify-center">
+                  <Eye className="text-blue-400" />
+                </div>
+                <div>
+                  <p className="text-sm text-zinc-400">Total Views</p>
+                  <p className="text-3xl lg:text-4xl font-bold text-zinc-50">
+                    {views}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-zinc-400">Max Watched</p>
-                <p className="text-3xl lg:text-4xl font-bold text-zinc-50">
-                  {maxCompletion}%
-                </p>
+            </div>
+
+            <div className="p-4">
+              <div className="flex gap-4">
+                <div className="w-13 h-13 lg:w-14 lg:h-14 bg-green-900/20 rounded-xl flex items-center justify-center">
+                  <ChartNoAxesColumn className="text-green-400" />
+                </div>
+                <div>
+                  <p className="text-sm text-zinc-400">Max Watched</p>
+                  <p className="text-3xl lg:text-4xl font-bold text-zinc-50">
+                    {maxCompletion}%
+                  </p>
+                </div>
               </div>
             </div>
           </div>
