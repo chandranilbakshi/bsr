@@ -5,6 +5,7 @@ import { useMediaRecorder } from '@/lib/hooks/useMediaRecorder';
 import { useFFmpeg } from '@/lib/hooks/useFFmpeg';
 import { uploadVideo } from '@/lib/utils/api';
 import { CloudUpload, RotateCw, Scissors, Check, Copy } from 'lucide-react';
+import VideoPlayer, { VideoPlayerHandle } from '@/components/VideoPlayer';
 
 export default function RecordPage() {
   const {
@@ -34,12 +35,13 @@ export default function RecordPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<VideoPlayerHandle>(null);
 
   // Set video duration once metadata is loaded
   useEffect(() => {
-    if (videoRef.current && recordedUrl) {
-      const video = videoRef.current;
+    if (recordedUrl) {
+      const video = document.createElement('video');
+      video.src = recordedUrl;
       
       const handleLoadedMetadata = () => {
         const duration = video.duration;
@@ -49,12 +51,7 @@ export default function RecordPage() {
         }
       };
 
-      // If metadata is already loaded
-      if (video.readyState >= 1) {
-        handleLoadedMetadata();
-      } else {
-        video.addEventListener('loadedmetadata', handleLoadedMetadata);
-      }
+      video.addEventListener('loadedmetadata', handleLoadedMetadata);
 
       return () => {
         video.removeEventListener('loadedmetadata', handleLoadedMetadata);
@@ -103,6 +100,11 @@ export default function RecordPage() {
     setTrimStart('0');
     setTrimEnd('');
     setVideoDuration(0);
+  };
+
+  const handleTrimChangeFromSlider = (start: number, end: number) => {
+    setTrimStart(start.toFixed(2));
+    setTrimEnd(end.toFixed(2));
   };
 
   const isTrimValid = () => {
@@ -200,11 +202,13 @@ export default function RecordPage() {
                 <h2 className="text-xl font-semibold text-zinc-50 mb-4">
                   Preview
                 </h2>
-                <video
+                <VideoPlayer
                   ref={videoRef}
-                  src={recordedUrl || undefined}
-                  controls
-                  className="w-full rounded-xl bg-black" />
+                  src={recordedUrl || ''}
+                  trimStart={parseFloat(trimStart) || 0}
+                  trimEnd={parseFloat(trimEnd) || videoDuration}
+                  onTrimChange={handleTrimChangeFromSlider}
+                  videoDuration={videoDuration} />
                 <p className="mt-3 text-zinc-400">
                   Duration: {videoDuration.toFixed(2)} seconds
                 </p>
