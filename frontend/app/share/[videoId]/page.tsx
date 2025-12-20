@@ -62,8 +62,9 @@ export default function SharePage({
         lastSavedProgressRef.current = roundedPercent;
         
         const data = JSON.stringify({ completionPercent: roundedPercent });
+        const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
         navigator.sendBeacon(
-          `http://localhost:4000/api/videos/${videoId}/progress`,
+          `${apiBaseUrl}/videos/${videoId}/progress`,
           new Blob([data], { type: 'application/json' })
         );
 

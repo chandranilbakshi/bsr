@@ -7,7 +7,7 @@ const app = express();
 
 // Middleware
 app.use(cors({
-  origin: config.frontendUrl || 'http://localhost:3000',
+  origin: config.frontendUrl,
   credentials: true,
 }));
 app.use(express.json());
